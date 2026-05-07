@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Hindi-Telugu Voice Bot</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      text-align: center;
+      background: #f2f2f2;
+    }
+
+    button {
+      padding: 10px 20px;
+      margin: 10px;
+      cursor: pointer;
+    }
+
+    #chat {
+      width: 80%;
+      margin: auto;
+      height: 300px;
+      overflow-y: auto;
+      background: white;
+      padding: 10px;
+      border-radius: 10px;
+    }
+
+    .user { color: blue; }
+    .bot { color: green; }
+  </style>
+</head>
+
+<body>
+
+<h2>🎤 Hindi + Telugu Voice Bot</h2>
+
+<button onclick="startListening()">Start 🎤</button>
+<button onclick="stopListening()">Stop ⛔</button>
+
+<h3>Live Transcript:</h3>
+<div id="live"></div>
+
+<h3>Chat</h3>
+<div id="chat"></div>
+
+<script>
+
+let recognition;
+
+function startListening() {
+  recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+  recognition.lang = "hi-IN";
+  recognition.continuous = true;
+
+  recognition.onresult = async (event) => {
+    let text = event.results[event.results.length - 1][0].transcript;
+
+    document.getElementById("live").innerText = text;
+    addChat("User", text);
+
+    let res = await fetch("https://quail-capitol-obstacle.ngrok-free.dev/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text })
+    });
+
+    let data = await res.json();
+
+    addChat("Bot", data.reply);
+    speak(data.reply);
+  };
+
+  recognition.start();
+}
+
+function stopListening() {
+  if (recognition) recognition.stop();
+}
+
+function addChat(sender, msg) {
+  let chat = document.getElementById("chat");
+  chat.innerHTML += `<p class="${sender === 'User' ? 'user' : 'bot'}">
+    <b>${sender}:</b> ${msg}
+  </p>`;
+}
+
+function speak(text) {
+  let speech = new SpeechSynthesisUtterance(text);
+  speech.lang = "hi-IN";
+  speechSynthesis.speak(speech);
+}
+
+</script>
+
+</body>
+</html>
